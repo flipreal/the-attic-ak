@@ -1,0 +1,690 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all unmatched paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'thevizionisreal@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalExternalUrl(val) {
+      return val is string && val.size() <= 500 &&
+        (val == '' || val.matches('^https?://.*$'));
+    }
+
+    function isValidOptionalAvatarUrl(val) {
+      return val is string && val.size() <= 500 &&
+        (val == '' || val.matches('^https?://.*$') || val.matches('^/[a-zA-Z0-9_./\\-]+$'));
+    }
+
+    function isValidSocialLinkItem(item) {
+      return item is map &&
+        item.keys().hasAll(['platform', 'url']) &&
+        item.keys().hasOnly(['platform', 'url']) &&
+        item.platform is string && item.platform.size() >= 1 && item.platform.size() <= 40 &&
+        item.url is string && item.url.size() >= 1 && item.url.size() <= 500 &&
+        item.url.matches('^https?://.*$');
+    }
+
+    function isValidVerifiedCreditItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'type', 'partnerName', 'projectTitle', 'dateCompleted', 'verified']) &&
+        item.keys().hasOnly(['id', 'type', 'partnerName', 'projectTitle', 'dateCompleted', 'verified', 'assetUrl']) &&
+        isValidId(item.id) &&
+        item.type is string && item.type in ['photoshoot', 'video'] &&
+        item.partnerName is string && item.partnerName.size() >= 1 && item.partnerName.size() <= 80 &&
+        item.projectTitle is string && item.projectTitle.size() >= 1 && item.projectTitle.size() <= 120 &&
+        isValidDateString(item.dateCompleted) &&
+        item.verified is bool &&
+        (!('assetUrl' in item) || isValidOptionalExternalUrl(item.assetUrl));
+    }
+
+    // -------------------------------------------------------------------------
+    // Pillar 2: Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidArtistProfile(data) {
+      return data.keys().hasAll([
+          'stageName',
+          'genre',
+          'hometown',
+          'bio',
+          'avatarUrl',
+          'hits',
+          'socialLinks',
+          'streamingUrl',
+          'bookingEmail',
+          'epkUrl',
+          'pressPhotoKitUrl',
+          'videoUrl',
+          'verifiedCredits',
+          'visibility',
+          'ownerId',
+          'joinedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'stageName',
+          'handle',
+          'source',
+          'claimed',
+          'genre',
+          'hometown',
+          'bio',
+          'avatarUrl',
+          'hits',
+          'socialLinks',
+          'streamingUrl',
+          'bookingEmail',
+          'epkUrl',
+          'pressPhotoKitUrl',
+          'videoUrl',
+          'verifiedCredits',
+          'visibility',
+          'ownerId',
+          'joinedAt',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.stageName is string && data.stageName.size() >= 1 && data.stageName.size() <= 80 &&
+        (!('handle' in data) || (data.handle is string && data.handle.size() <= 60)) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 60)) &&
+        (!('claimed' in data) || data.claimed is bool) &&
+        data.genre is string && data.genre.size() <= 60 &&
+        data.hometown is string && data.hometown.size() >= 1 && data.hometown.size() <= 80 &&
+        data.bio is string && data.bio.size() <= 1500 &&
+        isValidOptionalAvatarUrl(data.avatarUrl) &&
+        data.hits is int && data.hits >= 0 && data.hits <= 100000000 &&
+        data.socialLinks is list && data.socialLinks.size() <= 5 &&
+        (data.socialLinks.size() == 0 || isValidSocialLinkItem(data.socialLinks[0])) &&
+        isValidOptionalExternalUrl(data.streamingUrl) &&
+        data.bookingEmail is string && data.bookingEmail.size() <= 160 &&
+        isValidOptionalExternalUrl(data.epkUrl) &&
+        isValidOptionalExternalUrl(data.pressPhotoKitUrl) &&
+        isValidOptionalExternalUrl(data.videoUrl) &&
+        data.verifiedCredits is list && data.verifiedCredits.size() <= 20 &&
+        (data.verifiedCredits.size() == 0 || isValidVerifiedCreditItem(data.verifiedCredits[0])) &&
+        data.visibility is string && data.visibility in ['public', 'draft'] &&
+        isValidId(data.ownerId) &&
+        isValidDateString(data.joinedAt) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUpcomingEvent(data) {
+      return data.keys().hasAll([
+          'artistId',
+          'artistName',
+          'title',
+          'date',
+          'time',
+          'venue',
+          'city',
+          'ticketUrl',
+          'visibility',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'artistId',
+          'artistName',
+          'title',
+          'date',
+          'time',
+          'venue',
+          'city',
+          'ticketUrl',
+          'visibility',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.artistId) &&
+        data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidDateString(data.date) &&
+        data.time is string && data.time.size() <= 40 &&
+        data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 120 &&
+        data.city is string && data.city.size() <= 80 &&
+        isValidOptionalExternalUrl(data.ticketUrl) &&
+        data.visibility is string && data.visibility in ['public', 'draft'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['displayName', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['displayName', 'grantedBy', 'createdAt']) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidId(data.grantedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSeedSentinel(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'seededAt']) &&
+        data.keys().hasOnly(['seeded', 'seededBy', 'seededAt']) &&
+        data.seeded is bool &&
+        isValidId(data.seededBy) &&
+        data.seededAt is timestamp;
+    }
+
+    function isValidHitReceipt(data) {
+      return data.keys().hasAll(['userId', 'artistId', 'lastHitAt']) &&
+        data.keys().hasOnly(['userId', 'artistId', 'lastHitAt']) &&
+        isValidId(data.userId) &&
+        isValidId(data.artistId) &&
+        data.lastHitAt is timestamp;
+    }
+
+    function isValidVerifiedPartner(data) {
+      return data.keys().hasAll(['name', 'handle', 'specialty', 'active']) &&
+        data.keys().hasOnly(['name', 'handle', 'specialty', 'active', 'city', 'createdAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.handle is string && data.handle.size() <= 60 &&
+        data.specialty is string && data.specialty in ['Photography', 'Video / Live Performance', 'Both'] &&
+        data.active is bool &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidPartnerCreditRequest(data) {
+      return data.keys().hasAll([
+          'artistId',
+          'requesterId',
+          'type',
+          'partnerName',
+          'projectTitle',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'artistId',
+          'requesterId',
+          'type',
+          'partnerName',
+          'projectTitle',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.artistId) &&
+        isValidId(data.requesterId) &&
+        data.type is string && data.type in ['photoshoot', 'video'] &&
+        data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 80 &&
+        data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 120 &&
+        data.status is string && data.status in ['pending', 'approved', 'declined'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProfileClaimRequest(data) {
+      return data.keys().hasAll([
+          'artistId',
+          'artistName',
+          'requesterId',
+          'requesterEmail',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'artistId',
+          'artistName',
+          'requesterId',
+          'requesterEmail',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.artistId) &&
+        data.artistName is string && data.artistName.size() >= 1 && data.artistName.size() <= 80 &&
+        isValidId(data.requesterId) &&
+        data.requesterEmail is string && data.requesterEmail.size() >= 1 && data.requesterEmail.size() <= 160 &&
+        data.status is string && data.status in ['pending', 'approved', 'declined'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /artists/{artistId}
+    // -------------------------------------------------------------------------
+    match /artists/{artistId} {
+      allow get: if isSignedIn() && isValidId(artistId) && (
+        isAdmin() ||
+        ('visibility' in existing() && existing().visibility == 'public') ||
+        ('ownerId' in existing() && isOwner(existing().ownerId))
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.visibility == 'public' ||
+        resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(artistId) &&
+        isValidArtistProfile(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().hits == 1 &&
+            incoming().verifiedCredits.size() == 0 &&
+            incoming().claimed == true &&
+            (!('source' in incoming()) || incoming().source == 'TheAttic_SelfSignup')
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(artistId) &&
+        isValidArtistProfile(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 0: Admin normalizing a manually imported console document missing canonical metadata
+          (
+            isAdmin() &&
+            !('ownerId' in existing()) &&
+            incoming().createdAt == request.time
+          ) ||
+          // Action 0b: Admin approving a profile claim transfer (assigning ownerId + claimed flag)
+          (
+            isAdmin() &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().claimed == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerId',
+              'claimed',
+              'updatedAt'
+            ])
+          ) ||
+          // Action 0c: Verified-email artist self-claiming an unclaimed profile whose bookingEmail matches their verified email
+          (
+            incoming().createdAt == existing().createdAt &&
+            (!('claimed' in existing()) || existing().claimed == false) &&
+            existing().bookingEmail is string &&
+            existing().bookingEmail.size() > 0 &&
+            request.auth.token.email is string &&
+            request.auth.token.email.lower() == existing().bookingEmail.lower() &&
+            incoming().ownerId == request.auth.uid &&
+            incoming().claimed == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerId',
+              'claimed',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().ownerId == existing().ownerId &&
+            incoming().createdAt == existing().createdAt &&
+            (
+              // Action 1: Admin full brand & visual credit curation (hits remain cooldown-protected)
+              (
+                isAdmin() &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'stageName',
+                  'handle',
+                  'source',
+                  'claimed',
+                  'genre',
+                  'hometown',
+                  'bio',
+                  'avatarUrl',
+                  'socialLinks',
+                  'streamingUrl',
+                  'bookingEmail',
+                  'epkUrl',
+                  'pressPhotoKitUrl',
+                  'videoUrl',
+                  'verifiedCredits',
+                  'visibility',
+                  'updatedAt'
+                ])
+              ) ||
+              // Action 2: Verified user rate-limited hit increment (+1 max once per 24h via atomic receipt)
+              (
+                incoming().hits == existing().hits + 1 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['hits', 'updatedAt']) &&
+                getAfter(/databases/$(database)/documents/artists/$(artistId)/hitReceipts/$(request.auth.uid)).data.lastHitAt == request.time &&
+                (
+                  !exists(/databases/$(database)/documents/artists/$(artistId)/hitReceipts/$(request.auth.uid)) ||
+                  request.time >= get(/databases/$(database)/documents/artists/$(artistId)/hitReceipts/$(request.auth.uid)).data.lastHitAt + duration.value(24, 'h')
+                )
+              ) ||
+              // Action 3: Artist owner updating own Tier 1-3 brand assets (no hits/verifiedCredits/source/claimed)
+              (
+                existing().ownerId == request.auth.uid &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'stageName',
+                  'handle',
+                  'genre',
+                  'hometown',
+                  'bio',
+                  'avatarUrl',
+                  'socialLinks',
+                  'streamingUrl',
+                  'bookingEmail',
+                  'epkUrl',
+                  'pressPhotoKitUrl',
+                  'videoUrl',
+                  'visibility',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(artistId) &&
+        (isAdmin() || existing().ownerId == request.auth.uid);
+
+      // Subcollection: /artists/{artistId}/hitReceipts/{userId}
+      // Enforces 1 counted hit per verified user per artist per 24 hours atomically with parent hits +1
+      match /hitReceipts/{userId} {
+        allow get: if isSignedIn() && isValidId(artistId) && isValidId(userId) && (
+          isOwner(userId) || isAdmin()
+        );
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(artistId) &&
+          isValidId(userId) &&
+          userId == request.auth.uid &&
+          isValidHitReceipt(incoming()) &&
+          incoming().userId == request.auth.uid &&
+          incoming().artistId == artistId &&
+          incoming().lastHitAt == request.time &&
+          exists(/databases/$(database)/documents/artists/$(artistId)) &&
+          getAfter(/databases/$(database)/documents/artists/$(artistId)).data.hits ==
+            get(/databases/$(database)/documents/artists/$(artistId)).data.hits + 1;
+
+        allow update: if isVerifiedUser() &&
+          isValidId(artistId) &&
+          isValidId(userId) &&
+          userId == request.auth.uid &&
+          isValidHitReceipt(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().artistId == existing().artistId &&
+          incoming().lastHitAt == request.time &&
+          request.time >= existing().lastHitAt + duration.value(24, 'h') &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastHitAt']) &&
+          exists(/databases/$(database)/documents/artists/$(artistId)) &&
+          getAfter(/databases/$(database)/documents/artists/$(artistId)).data.hits ==
+            get(/databases/$(database)/documents/artists/$(artistId)).data.hits + 1;
+
+        allow delete: if false;
+      }
+
+      // Subcollection: /artists/{artistId}/creditRequests/{requestId}
+      // Verified artist owners submit pending partner credit requests; Admin approves with 1 click
+      match /creditRequests/{requestId} {
+        allow get: if isSignedIn() && isValidId(artistId) && isValidId(requestId) && (
+          existing().requesterId == request.auth.uid || isAdmin()
+        );
+
+        allow list: if isSignedIn() && (
+          resource.data.requesterId == request.auth.uid || isAdmin()
+        );
+
+        allow create: if isVerifiedUser() &&
+          isValidId(artistId) &&
+          isValidId(requestId) &&
+          isValidPartnerCreditRequest(incoming()) &&
+          incoming().artistId == artistId &&
+          incoming().requesterId == request.auth.uid &&
+          incoming().status == 'pending' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/artists/$(artistId)) &&
+          (
+            isAdmin() ||
+            get(/databases/$(database)/documents/artists/$(artistId)).data.ownerId == request.auth.uid
+          );
+
+        allow update: if isAdmin() &&
+          isValidId(artistId) &&
+          isValidId(requestId) &&
+          isValidPartnerCreditRequest(incoming()) &&
+          incoming().artistId == existing().artistId &&
+          incoming().requesterId == existing().requesterId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status == 'pending' &&
+          incoming().status in ['approved', 'declined'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isAdmin() && isValidId(artistId) && isValidId(requestId);
+      }
+    }
+
+    // Collection-group query rule allowing Admin Verification Queue to monitor
+    // pending Tier 4 partner credit requests across all artists in real time
+    match /{path=**}/creditRequests/{requestId} {
+      allow list: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /verified_partners/{partnerId}
+    // -------------------------------------------------------------------------
+    match /verified_partners/{partnerId} {
+      allow get: if isSignedIn() && isValidId(partnerId) && (
+        existing().active == true || isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.active == true || isAdmin()
+      );
+
+      allow create: if isAdmin() &&
+        isValidId(partnerId) &&
+        isValidVerifiedPartner(incoming()) &&
+        (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+
+      allow update: if isAdmin() &&
+        isValidId(partnerId) &&
+        isValidVerifiedPartner(incoming()) &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'handle', 'specialty', 'active', 'city']);
+
+      allow delete: if isAdmin() && isValidId(partnerId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /events/{eventId}
+    // -------------------------------------------------------------------------
+    match /events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (
+        isAdmin() ||
+        existing().visibility == 'public' ||
+        isOwner(existing().ownerId)
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.visibility == 'public' ||
+        resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidUpcomingEvent(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/artists/$(incoming().artistId)) &&
+        (
+          isAdmin() ||
+          get(/databases/$(database)/documents/artists/$(incoming().artistId)).data.ownerId == request.auth.uid
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidUpcomingEvent(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().artistId == existing().artistId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || existing().ownerId == request.auth.uid) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'artistName',
+          'title',
+          'date',
+          'time',
+          'venue',
+          'city',
+          'ticketUrl',
+          'visibility',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        (isAdmin() || existing().ownerId == request.auth.uid);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /claimRequests/{requestId}
+    // Prevents unauthorized profile hijacking & duplicate claim spam:
+    // Deterministic ID `${artistId}_${requesterUid}` + verified email match +
+    // atomic ownership transfer verification on Admin approval.
+    // -------------------------------------------------------------------------
+    match /claimRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        existing().requesterId == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.requesterId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidProfileClaimRequest(incoming()) &&
+        requestId == incoming().artistId + '_' + request.auth.uid &&
+        incoming().requesterId == request.auth.uid &&
+        request.auth.token.email is string &&
+        incoming().requesterEmail == request.auth.token.email &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/artists/$(incoming().artistId)) &&
+        (
+          !('claimed' in get(/databases/$(database)/documents/artists/$(incoming().artistId)).data) ||
+          get(/databases/$(database)/documents/artists/$(incoming().artistId)).data.claimed == false
+        );
+
+      allow update: if isAdmin() &&
+        isValidId(requestId) &&
+        isValidProfileClaimRequest(incoming()) &&
+        incoming().artistId == existing().artistId &&
+        incoming().artistName == existing().artistName &&
+        incoming().requesterId == existing().requesterId &&
+        incoming().requesterEmail == existing().requesterEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status == 'pending' &&
+        incoming().status in ['approved', 'declined'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        (
+          incoming().status == 'declined' ||
+          (
+            getAfter(/databases/$(database)/documents/artists/$(existing().artistId)).data.ownerId == existing().requesterId &&
+            getAfter(/databases/$(database)/documents/artists/$(existing().artistId)).data.claimed == true
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{userId}
+    // -------------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(userId) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(userId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /directory_profiles/{profileId}
+    // Read-only AKTalk.net directory feed for Admin 1-click import into /artists
+    // -------------------------------------------------------------------------
+    match /directory_profiles/{profileId} {
+      allow get: if isAdmin() && isValidId(profileId);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /meta/{docId}
+    // -------------------------------------------------------------------------
+    match /meta/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(docId) &&
+        isValidSeedSentinel(incoming()) &&
+        incoming().seededBy == request.auth.uid &&
+        incoming().seededAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidSeedSentinel(incoming()) &&
+        incoming().seededBy == request.auth.uid &&
+        incoming().seededAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'seededBy', 'seededAt']);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+  }
+}

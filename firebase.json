@@ -1,0 +1,23 @@
+{
+  "firestore": {
+    "database": "ai-studio-theatticrhythmfl-586949c0-e6b7-4c59-bf2b-737b88d78a54",
+    "rules": "firestore.rules"
+  },
+  "hosting": [
+    {
+      "target": "attic",
+      "public": "dist",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
+    }
+  ]
+}

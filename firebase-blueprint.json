@@ -1,0 +1,546 @@
+{
+  "entities": {
+    "ArtistProfile": {
+      "title": "ArtistProfile",
+      "description": "An independent artist tracked on The Attic — Rhythm & Flows leaderboard and 4-Tier Brand Professionalism System.",
+      "type": "object",
+      "properties": {
+        "stageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Official artist stage name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional artist social or AK Talk handle (e.g., @itsnicholelee)."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional origin catalog tag (e.g., AKTalk_MBB, TheAttic_SelfSignup)."
+        },
+        "claimed": {
+          "type": "boolean",
+          "description": "Whether an artist user account has claimed ownership of this profile."
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Primary musical genre (optional during initial onboarding)."
+        },
+        "hometown": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Artist home city or market."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500,
+          "description": "Third-person artist biography (Tier 1 target: 100-150 words)."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https?://.*|/[a-zA-Z0-9_./\\\\-]+)$",
+          "description": "Profile portrait URL (http/https) or local bundled asset path."
+        },
+        "hits": {
+          "type": "integer",
+          "description": "Total profile view/hit counter for leaderboard ranking."
+        },
+        "socialLinks": {
+          "type": "array",
+          "description": "Bounded list (max 5) of social profile links with http/https URLs."
+        },
+        "streamingUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https?://.*)$",
+          "description": "Direct DSP streaming link (Spotify, Apple Music, etc.)."
+        },
+        "bookingEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Dedicated public business booking contact email."
+        },
+        "epkUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https?://.*)$",
+          "description": "Hosted Electronic Press Kit (EPK) URL."
+        },
+        "pressPhotoKitUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https?://.*)$",
+          "description": "High-resolution press photo folder URL."
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https?://.*)$",
+          "description": "Performance or music video URL."
+        },
+        "verifiedCredits": {
+          "type": "array",
+          "description": "Bounded list (max 20) of admin-verified photoshoot/video credits from registered AK Talk partners."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"],
+          "description": "Showcase visibility flag."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator/owner of this artist profile."
+        },
+        "joinedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO calendar date (YYYY-MM-DD) the artist joined."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "stageName",
+        "genre",
+        "hometown",
+        "bio",
+        "avatarUrl",
+        "hits",
+        "socialLinks",
+        "streamingUrl",
+        "bookingEmail",
+        "epkUrl",
+        "pressPhotoKitUrl",
+        "videoUrl",
+        "verifiedCredits",
+        "visibility",
+        "ownerId",
+        "joinedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UpcomingEvent": {
+      "title": "UpcomingEvent",
+      "description": "A live performance or showcase event linked to a registered ArtistProfile.",
+      "type": "object",
+      "properties": {
+        "artistId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the associated ArtistProfile in /artists."
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Stage name of the performing artist."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the upcoming live show."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Show date in YYYY-MM-DD format."
+        },
+        "time": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Doors or set time label."
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Performance venue name."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Venue city and state."
+        },
+        "ticketUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(|https?://.*)$",
+          "description": "Optional ticket or RSVP link."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"],
+          "description": "Calendar visibility flag."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who submitted this event."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "artistId",
+        "artistName",
+        "title",
+        "date",
+        "time",
+        "venue",
+        "city",
+        "ticketUrl",
+        "visibility",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted RBAC marker document granting platform administrator privileges.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Administrator display name."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["displayName", "grantedBy", "createdAt"]
+    },
+    "SeedSentinel": {
+      "title": "SeedSentinel",
+      "description": "One-time initialization marker guarding sample roster seeding.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether the starter roster has been seeded."
+        },
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who triggered seeding."
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of seeding."
+        }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    },
+    "HitReceipt": {
+      "title": "HitReceipt",
+      "description": "Per-user 24-hour anti-spam cooldown receipt tied atomically to an artist profile hit increment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the viewer who logged the hit."
+        },
+        "artistId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent artist document ID."
+        },
+        "lastHitAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last counted hit for 24-hour rate limiting."
+        }
+      },
+      "required": ["userId", "artistId", "lastHitAt"]
+    },
+    "VerifiedPartner": {
+      "title": "VerifiedPartner",
+      "description": "Registered AK Talk photographer or videographer approved for Tier 4 visual credits.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Partner studio or creator name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional official social handle (e.g., @sarita_williams_photography, @realvizion)."
+        },
+        "specialty": {
+          "type": "string",
+          "enum": ["Photography", "Video / Live Performance", "Both"],
+          "description": "Visual media discipline supported by this partner."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional partner operating city or region."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this partner is currently active for Tier 4 verification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when registered."
+        }
+      },
+      "required": ["name", "handle", "specialty", "active"]
+    },
+    "PartnerCreditRequest": {
+      "title": "PartnerCreditRequest",
+      "description": "Artist-submitted request for Tier 4 visual credit verification awaiting 1-click admin approval.",
+      "type": "object",
+      "properties": {
+        "artistId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent artist document ID."
+        },
+        "requesterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user requesting verification."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["photoshoot", "video"],
+          "description": "Credit type (photoshoot or video)."
+        },
+        "partnerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Registered partner credited for the work."
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the photoshoot or video project."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "declined"],
+          "description": "Moderation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "artistId",
+        "requesterId",
+        "type",
+        "partnerName",
+        "projectTitle",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProfileClaimRequest": {
+      "title": "ProfileClaimRequest",
+      "description": "Artist request to claim ownership of an existing unclaimed AK Talk / The Attic artist profile.",
+      "type": "object",
+      "properties": {
+        "artistId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the ArtistProfile being claimed."
+        },
+        "artistName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Stage name of the ArtistProfile being claimed."
+        },
+        "requesterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the artist account requesting ownership."
+        },
+        "requesterEmail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Verified email address of the requesting account (must match auth token)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "declined"],
+          "description": "Admin moderation status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "artistId",
+        "artistName",
+        "requesterId",
+        "requesterEmail",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AKTalkDirectoryProfile": {
+      "title": "AKTalkDirectoryProfile",
+      "description": "Read-only AKTalk.net directory submission eligible for Admin 1-click import into The Attic /artists roster.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Applicant or contact name." },
+        "businessOrStageName": { "type": "string", "description": "Business or stage name submitted on AKTalk.net." },
+        "category": { "type": "string", "description": "Directory category (e.g., Artist, Musician, Business)." },
+        "genre": { "type": "string", "description": "Optional musical genre." },
+        "bio": { "type": "string", "description": "Optional bio text." },
+        "description": { "type": "string", "description": "Optional directory description." },
+        "photoUrl": { "type": "string", "description": "Optional profile image URL." },
+        "avatarUrl": { "type": "string", "description": "Optional avatar image URL." },
+        "socialUrl": { "type": "string", "description": "Optional primary social link." },
+        "instagram": { "type": "string", "description": "Optional Instagram handle or URL." },
+        "youtube": { "type": "string", "description": "Optional YouTube channel or video URL." },
+        "streamingUrl": { "type": "string", "description": "Optional streaming link." },
+        "email": { "type": "string", "description": "Submitted contact email." },
+        "bookingEmail": { "type": "string", "description": "Optional public booking email." },
+        "epkUrl": { "type": "string", "description": "Optional Electronic Press Kit URL." },
+        "visible": { "type": "boolean", "description": "Directory visibility flag." },
+        "source": { "type": "string", "description": "Origin tag." }
+      }
+    }
+  },
+  "firestore": {
+    "/artists/{artistId}": {
+      "schema": { "$ref": "#/entities/ArtistProfile" },
+      "description": "Artist profiles tracked on The Attic leaderboard and 4-Tier Brand Professionalism System."
+    },
+    "/artists/{artistId}/hitReceipts/{userId}": {
+      "schema": { "$ref": "#/entities/HitReceipt" },
+      "description": "Atomic per-user 24-hour cooldown receipts preventing repeat hit-counter spam."
+    },
+    "/artists/{artistId}/creditRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PartnerCreditRequest" },
+      "description": "Pending Tier 4 partner credit verification requests submitted by artists for admin approval."
+    },
+    "/claimRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ProfileClaimRequest" },
+      "description": "Artist profile ownership claim requests awaiting 1-click Admin verification."
+    },
+    "/verified_partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/VerifiedPartner" },
+      "description": "Registered AK Talk photographers and videographers."
+    },
+    "/directory_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/AKTalkDirectoryProfile" },
+      "description": "Read-only AKTalk.net directory submissions available to Admins for 1-click import into /artists."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/UpcomingEvent" },
+      "description": "Upcoming live artist show dates synchronized to the calendar and Tier 2 Stage Ready checks."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized AK Talk / The Attic administrators."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/SeedSentinel" },
+      "description": "Platform metadata sentinel documents (e.g., seed_status)."
+    }
+  }
+}
